@@ -1,0 +1,641 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Macapá para Crianças</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            font-family: 'Comic Neue', 'Chalkboard SE', cursive;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100vh;
+            overflow: hidden;
+            background: linear-gradient(145deg, #1e4d2b, #2e7d4e);
+        }
+
+        .game-container {
+            width: 100vw;
+            height: 100vh;
+            padding: 1.5vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .main-panel {
+            display: flex;
+            flex: 1;
+            gap: 1.5vh;
+            min-height: 0;
+        }
+
+        /* TABULEIRO */
+        .board-wrapper {
+            flex: 2.3;
+            background: linear-gradient(145deg, #ffcd7e, #f7b32b);
+            border-radius: 4vh;
+            padding: 1.5vh;
+            border: 0.8vh solid #ff8c1a;
+            box-shadow: 0 1.5vh 0 #b45f06, inset 0 0 0 0.5vh #ffe68f;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .board-title {
+            text-align: center;
+            font-size: 4vh;
+            font-weight: bold;
+            color: #2c1e0a;
+            text-shadow: 0.3vh 0.3vh 0 #ffc107;
+            margin-bottom: 1vh;
+        }
+
+        .board-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 1.2vh;
+            aspect-ratio: 5/4;
+        }
+
+        .casa {
+            background: #fff9e6;
+            border-radius: 2.5vh;
+            border: 0.5vh solid #7b4f2a;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 0.8vh 0.2vh;
+            box-shadow: 0 0.8vh 0 #5a3a1c, inset 0 0 0 0.3vh #ffd966;
+            font-size: 1.8vh;
+            transition: 0.1s;
+        }
+
+        .casa.preservacao { background: linear-gradient(145deg, #c5f0b0, #8fdd8f); border-color: #2d6a4f; }
+        .casa.invasao { background: linear-gradient(145deg, #ffb3b3, #ff7d7d); border-color: #b30000; }
+        .casa.regular { background: linear-gradient(145deg, #b3dcff, #7fbfff); border-color: #0044ff; }
+        .casa.especial { background: linear-gradient(145deg, #ffd966, #ffcc66); border-color: #cc7a1f; }
+
+        .casa .icone { font-size: 4.5vh; filter: drop-shadow(0.3vh 0.3vh 0 rgba(0,0,0,0.2)); }
+        .casa .nome {
+            font-weight: bold; background: rgba(255,255,255,0.9); padding: 0.3vh 1vh;
+            border-radius: 3vh; font-size: 1.8vh; text-align: center; width: 95%;
+            border: 0.2vh solid #b87c3a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .casa .numero {
+            font-size: 1.8vh; background: #ffd966; padding: 0.2vh 1.2vh;
+            border-radius: 2vh; border: 0.2vh solid #b87c3a; font-weight: bold;
+        }
+
+        .pinos { display: flex; gap: 0.8vh; justify-content: center; margin-top: 0.5vh; }
+        .pino {
+            width: 3.5vh; height: 3.5vh; border-radius: 50%; display: flex;
+            align-items: center; justify-content: center; color: white; font-weight: bold;
+            border: 0.3vh solid gold; font-size: 2vh; box-shadow: 0 0.3vh 0 #7f4f1a;
+        }
+        .pino1 { background: #0044ff; }
+        .pino2 { background: #ff3333; }
+
+        /* PAINEL DIREITO */
+        .info-panel {
+            flex: 1;
+            background: linear-gradient(145deg, #fef0c0, #ffe68f);
+            border-radius: 4vh;
+            padding: 1.5vh;
+            border: 0.8vh solid #ffaa00;
+            box-shadow: 0 1.5vh 0 #b37b48, inset 0 0 0 0.5vh #fff6d5;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2vh;
+        }
+
+        .player-card {
+            background: white; border-radius: 4vh; padding: 1.2vh 2vh;
+            border: 0.6vh solid; display: flex; align-items: center;
+            justify-content: space-between; font-size: 3vh; font-weight: bold;
+            box-shadow: 0 0.8vh 0 #b37b48;
+        }
+        .j1 { border-color: #0044ff; }
+        .j2 { border-color: #ff3333; }
+        .jogador-ativo { outline: 0.8vh solid gold; transform: scale(1.02); }
+        .pontos { background: #e8d6a0; padding: 0.5vh 2.5vh; border-radius: 4vh; font-size: 3.5vh; border: 0.3vh solid #a57c4a; }
+
+        .dado-area {
+            background: linear-gradient(145deg, #f5c542, #ffb347); border-radius: 4vh;
+            padding: 1.5vh; display: flex; align-items: center; gap: 2vh;
+            border: 0.6vh solid #b8860b; box-shadow: 0 1vh 0 #7f4f1a;
+        }
+        .dado-numero { font-size: 8vh; background: white; border-radius: 3vh; padding: 0 3vh; border: 0.5vh solid #5d3a1a; }
+        .btn-enter {
+            background: #44c767; border: none; font-size: 5vh; font-weight: bold;
+            padding: 1.5vh 4vh; border-radius: 6vh; border-bottom: 1vh solid #2a8f45;
+            cursor: pointer; color: white; text-shadow: 0.3vh 0.3vh 0 #1e5f2e;
+            flex: 1; box-shadow: 0 0.5vh 0 #1e5f2e;
+        }
+        .btn-enter:active { transform: translateY(0.8vh); border-bottom-width: 0.5vh; }
+        .btn-enter:disabled { opacity: 0.5; pointer-events: none; }
+
+        .meta { background: gold; border-radius: 4vh; padding: 1vh; text-align: center; font-size: 3vh; font-weight: bold; border: 0.5vh solid #cc7a1f; box-shadow: 0 0.8vh 0 #b36b00; }
+
+        .legenda {
+            display: flex; flex-wrap: wrap; gap: 0.5vh; background: #e8d6a0;
+            padding: 1vh; border-radius: 3vh; border: 0.5vh solid #b87c3a;
+            font-size: 1.8vh;
+        }
+        .legenda span { background: white; padding: 0.5vh 1.2vh; border-radius: 3vh; border: 0.2vh solid #a57c4a; }
+
+        .mensagens {
+            background: #2e1f0e; color: #ffffcc; font-size: 2vh; padding: 1.5vh;
+            border-radius: 3vh; height: 10vh; overflow-y: auto;
+            border: 0.5vh solid #b37b48; box-shadow: inset 0 0 0 0.3vh #5a3a1c;
+        }
+
+        /* MODAL DE PERGUNTA */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); display: none; align-items: center;
+            justify-content: center; z-index: 1000;
+        }
+        .modal-content {
+            background: linear-gradient(145deg, #ffd966, #ffc107); 
+            border-radius: 6vh; padding: 3vh; max-width: 80vh;
+            border: 1vh solid #ff8c1a; box-shadow: 0 2vh 0 #b45f06, 0 0 0 1vh gold;
+            text-align: center;
+        }
+        .modal-pergunta {
+            font-size: 4vh; font-weight: bold; background: white; padding: 2vh;
+            border-radius: 4vh; margin-bottom: 3vh; border: 0.5vh solid #b87c3a;
+        }
+        .modal-respostas { display: flex; flex-wrap: wrap; gap: 2vh; justify-content: center; }
+        .modal-btn {
+            background: #ff9933; border: none; font-size: 3vh; padding: 2vh 4vh;
+            border-radius: 6vh; border-bottom: 1vh solid #b36b00; cursor: pointer;
+            font-weight: bold; flex: 1 1 40%; box-shadow: 0 0.8vh 0 #7f4f1a;
+        }
+        .modal-btn:active { transform: translateY(0.8vh); border-bottom-width: 0.5vh; }
+
+        .modal-feedback {
+            margin-top: 2vh; font-size: 3vh; font-weight: bold; padding: 1.5vh;
+            border-radius: 4vh; display: none;
+        }
+        .feedback-acerto { background: #a5d6a5; color: #1e5f2e; border: 0.5vh solid #2e7d32; }
+        .feedback-erro { background: #ffabab; color: #b30000; border: 0.5vh solid #b30000; }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="main-panel">
+            <!-- TABULEIRO -->
+            <div class="board-wrapper">
+                <div class="board-title">🌟 AVENTURA EM MACAPÁ 🌟</div>
+                <div class="board-grid" id="grid"></div>
+            </div>
+
+            <!-- PAINEL -->
+            <div class="info-panel">
+                <div class="player-card j1" id="cardJ1">
+                    <span>🔵 J1</span>
+                    <span class="pontos" id="ptsJ1">0</span>
+                </div>
+                <div class="player-card j2" id="cardJ2">
+                    <span>🔴 J2</span>
+                    <span class="pontos" id="ptsJ2">0</span>
+                </div>
+
+                <div class="dado-area">
+                    <span class="dado-numero" id="dado">⚀</span>
+                    <button class="btn-enter" id="btnEnter">⏎ ENTER</button>
+                </div>
+
+                <div class="meta">
+                    🏁 CHEGUE NA PREFEITURA (CASA 20)
+                </div>
+
+                <div class="legenda">
+                    <span style="background:#b8f0b0;">🌳 Preservação</span>
+                    <span style="background:#ffb3b3;">🚫 Invasão</span>
+                    <span style="background:#b3dcff;">📋 Regularizada</span>
+                    <span style="background:#ffd966;">🏛️ Especial</span>
+                </div>
+
+                <div class="mensagens" id="msg">
+                    👋 Aperte ENTER para começar!
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE PERGUNTA -->
+    <div class="modal-overlay" id="modal">
+        <div class="modal-content">
+            <div class="modal-pergunta" id="modalPergunta">Pergunta</div>
+            <div class="modal-respostas" id="modalRespostas"></div>
+            <div class="modal-feedback" id="modalFeedback"></div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            // ---------- PERGUNTAS FÁCEIS E EDUCATIVAS (cópia para manipular) ----------
+            const basePerguntas = [
+                { 
+                    pergunta: "O que é uma INVASÃO?",
+                    opcoes: [
+                        "Pessoas construindo casas sem autorização em área protegida",
+                        "Uma festa na rua",
+                        "Um time de futebol",
+                        "Plantar árvores"
+                    ],
+                    correta: 0,
+                    explicacao: "Invasão é quando famílias ocupam áreas que não são delas, como florestas ou terrenos públicos. Isso causa desmatamento e problemas para a cidade."
+                },
+                { 
+                    pergunta: "Por que as famílias invadem terrenos?",
+                    opcoes: [
+                        "Porque não têm dinheiro para comprar uma casa",
+                        "Porque gostam de morar no mato",
+                        "Para criar animais",
+                        "Para fazer plantação"
+                    ],
+                    correta: 0,
+                    explicacao: "Muitas famílias invadem porque não têm onde morar e não conseguem pagar um lugar. Mas o certo é procurar ajuda da prefeitura para conseguir uma casa regular."
+                },
+                { 
+                    pergunta: "O que é REGULARIZAÇÃO FUNDIÁRIA?",
+                    opcoes: [
+                        "Um documento que dá a posse legal da casa",
+                        "Uma multa por invadir",
+                        "Um tipo de imposto",
+                        "Uma árvore plantada"
+                    ],
+                    correta: 0,
+                    explicacao: "Regularização é quando o governo entrega o papel que prova que a casa é sua. Assim você pode ter água, luz e viver tranquilo."
+                },
+                { 
+                    pergunta: "O que acontece quando uma área é INVADIDA?",
+                    opcoes: [
+                        "A natureza sofre, com desmatamento e poluição",
+                        "A área vira um parque",
+                        "Os animais ficam felizes",
+                        "A prefeitura constrói uma escola"
+                    ],
+                    correta: 0,
+                    explicacao: "Invasões derrubam árvores, matam bichos e podem causar incêndios. É muito ruim para o meio ambiente."
+                },
+                { 
+                    pergunta: "O que é uma ÁREA DE PRESERVAÇÃO?",
+                    opcoes: [
+                        "Lugar onde não se pode construir para proteger a natureza",
+                        "Um estacionamento",
+                        "Um shopping center",
+                        "Uma rua movimentada"
+                    ],
+                    correta: 0,
+                    explicacao: "São lugares como florestas e parques que precisamos proteger para os bichos e as plantas viverem."
+                },
+                { 
+                    pergunta: "Qual o nome da floresta gigante que protege o Amapá?",
+                    opcoes: [
+                        "Floresta Amazônica",
+                        "Floresta de Concreto",
+                        "Parque de Diversões",
+                        "Jardim Botânico"
+                    ],
+                    correta: 0,
+                    explicacao: "O Amapá fica na Amazônia, a maior floresta tropical do mundo. Precisamos cuidar dela!"
+                },
+                { 
+                    pergunta: "O que a PREFEITURA faz para ajudar quem mora em áreas de invasão?",
+                    opcoes: [
+                        "Tenta regularizar as casas ou levar as famílias para lugares seguros",
+                        "Manda todo mundo embora",
+                        "Não faz nada",
+                        "Constrói muros"
+                    ],
+                    correta: 0,
+                    explicacao: "A prefeitura, junto com o governo, trabalha para dar moradia digna e legal para as famílias."
+                },
+                { 
+                    pergunta: "O que é o programa 'SOLO SEGURO'?",
+                    opcoes: [
+                        "Um programa de regularização de terras",
+                        "Um seguro de carro",
+                        "Uma marca de tênis",
+                        "Um desenho animado"
+                    ],
+                    correta: 0,
+                    explicacao: "Solo Seguro é um projeto que ajuda a regularizar áreas e proteger o meio ambiente ao mesmo tempo."
+                },
+                { 
+                    pergunta: "O que é a FLOTA-AP?",
+                    opcoes: [
+                        "A Floresta Estadual do Amapá",
+                        "Uma rodovia",
+                        "Um bairro",
+                        "Um rio"
+                    ],
+                    correta: 0,
+                    explicacao: "É uma grande floresta protegida por lei, onde vivem muitas famílias que cuidam da natureza."
+                },
+                { 
+                    pergunta: "Qual a melhor forma de conseguir uma casa legalizada?",
+                    opcoes: [
+                        "Participar de programas da prefeitura e comprar um terreno regular",
+                        "Invadir qualquer terreno vazio",
+                        "Construir em cima do rio",
+                        "Esperar alguém dar"
+                    ],
+                    correta: 0,
+                    explicacao: "O certo é procurar a prefeitura e se informar sobre programas de moradia popular."
+                },
+                { 
+                    pergunta: "O que significa a sigla SPU?",
+                    opcoes: [
+                        "Secretaria do Patrimônio da União",
+                        "Serviço de Polícia Urbana",
+                        "Sociedade Protetora dos Animais",
+                        "Supermercado Popular"
+                    ],
+                    correta: 0,
+                    explicacao: "A SPU é o órgão do governo que cuida das terras da União, como áreas de praia e terrenos públicos."
+                },
+                { 
+                    pergunta: "Quem vive na Flota-AP?",
+                    opcoes: [
+                        "Famílias extrativistas e ribeirinhas",
+                        "Turistas",
+                        "Comerciantes",
+                        "Jogadores de futebol"
+                    ],
+                    correta: 0,
+                    explicacao: "Lá moram pessoas que tiram seu sustento da floresta, como castanheiros e seringueiros."
+                }
+            ];
+
+            // Cópia dinâmica das perguntas (vamos removendo à medida que são usadas)
+            let perguntasDisponiveis = [...basePerguntas];
+
+            // Função para pegar uma pergunta aleatória sem repetir até que todas sejam usadas
+            function getPerguntaAleatoria() {
+                if (perguntasDisponiveis.length === 0) {
+                    // Recarrega o banco se todas já foram usadas
+                    perguntasDisponiveis = [...basePerguntas];
+                }
+                const indice = Math.floor(Math.random() * perguntasDisponiveis.length);
+                const pergunta = perguntasDisponiveis[indice];
+                // Remove a pergunta do array para não repetir
+                perguntasDisponiveis.splice(indice, 1);
+                return pergunta;
+            }
+
+            // ---------- TABULEIRO 20 CASAS ----------
+            const casas = [
+                { icone: "🏛️", nome: "Câmara", tipo: "especial" },          // 0
+                { icone: "🌳", nome: "Floresta", tipo: "preservacao" },      // 1
+                { icone: "🚫", nome: "Invasão", tipo: "invasao" },           // 2
+                { icone: "📋", nome: "Regularização", tipo: "regular" },     // 3
+                { icone: "🌳", nome: "Parque", tipo: "preservacao" },        // 4
+                { icone: "🚫", nome: "Ocupação", tipo: "invasao" },          // 5
+                { icone: "🏛️", nome: "Amapá Terras", tipo: "especial" },    // 6
+                { icone: "🌳", nome: "Reserva", tipo: "preservacao" },       // 7
+                { icone: "📋", nome: "Reurb", tipo: "regular" },             // 8
+                { icone: "🏛️", nome: "Solo Seguro", tipo: "especial" },      // 9
+                { icone: "🚫", nome: "Invasão", tipo: "invasao" },           // 10
+                { icone: "🌳", nome: "Rio Curiaú", tipo: "preservacao" },    // 11
+                { icone: "📋", nome: "Nova Aliança", tipo: "regular" },      // 12
+                { icone: "🏛️", nome: "TCE-AP", tipo: "especial" },          // 13
+                { icone: "🚫", nome: "Área de Risco", tipo: "invasao" },     // 14
+                { icone: "🌳", nome: "Parazinho", tipo: "preservacao" },     // 15
+                { icone: "📋", nome: "Mucajá", tipo: "regular" },            // 16
+                { icone: "🏛️", nome: "SPU", tipo: "especial" },             // 17
+                { icone: "🌳", nome: "Mosaico", tipo: "preservacao" },       // 18
+                { icone: "🏛️", nome: "Prefeitura", tipo: "especial" }       // 19
+            ];
+
+            casas.forEach((c, i) => { c.id = i; c.numero = i+1; }); // numeração 1 a 20
+
+            // Jogadores
+            let jogadores = [
+                { id: 0, pts: 0, pos: 0 },
+                { id: 1, pts: 0, pos: 0 }
+            ];
+
+            let vez = 0;
+            let estado = "rolagem"; // "rolagem", "pergunta", "fim"
+            let perguntaAtual = null;
+            let casaAtual = null;
+
+            // DOM
+            const gridEl = document.getElementById('grid');
+            const cardJ1 = document.getElementById('cardJ1');
+            const cardJ2 = document.getElementById('cardJ2');
+            const ptsJ1 = document.getElementById('ptsJ1');
+            const ptsJ2 = document.getElementById('ptsJ2');
+            const dadoEl = document.getElementById('dado');
+            const msgEl = document.getElementById('msg');
+            const btnEnter = document.getElementById('btnEnter');
+            const modal = document.getElementById('modal');
+            const modalPergunta = document.getElementById('modalPergunta');
+            const modalRespostas = document.getElementById('modalRespostas');
+            const modalFeedback = document.getElementById('modalFeedback');
+
+            // Desenhar tabuleiro
+            function desenharTabuleiro() {
+                gridEl.innerHTML = '';
+                casas.forEach(c => {
+                    let div = document.createElement('div');
+                    div.className = `casa ${c.tipo}`;
+
+                    let icone = document.createElement('div');
+                    icone.className = 'icone';
+                    icone.textContent = c.icone;
+
+                    let nome = document.createElement('div');
+                    nome.className = 'nome';
+                    nome.textContent = c.nome;
+
+                    let numero = document.createElement('div');
+                    numero.className = 'numero';
+                    numero.textContent = c.numero;
+
+                    let pinos = document.createElement('div');
+                    pinos.className = 'pinos';
+                    if (jogadores[0].pos === c.id) {
+                        let p = document.createElement('span');
+                        p.className = 'pino pino1';
+                        p.textContent = '1';
+                        pinos.appendChild(p);
+                    }
+                    if (jogadores[1].pos === c.id) {
+                        let p = document.createElement('span');
+                        p.className = 'pino pino2';
+                        p.textContent = '2';
+                        pinos.appendChild(p);
+                    }
+
+                    div.appendChild(icone);
+                    div.appendChild(nome);
+                    div.appendChild(numero);
+                    div.appendChild(pinos);
+                    gridEl.appendChild(div);
+                });
+            }
+
+            function atualizarPainel() {
+                ptsJ1.textContent = jogadores[0].pts;
+                ptsJ2.textContent = jogadores[1].pts;
+                if (vez === 0) {
+                    cardJ1.classList.add('jogador-ativo');
+                    cardJ2.classList.remove('jogador-ativo');
+                } else {
+                    cardJ2.classList.add('jogador-ativo');
+                    cardJ1.classList.remove('jogador-ativo');
+                }
+                btnEnter.disabled = (estado !== "rolagem");
+            }
+
+            function addMsg(txt) {
+                let p = document.createElement('div');
+                p.textContent = txt;
+                msgEl.appendChild(p);
+                msgEl.scrollTop = msgEl.scrollHeight;
+                while (msgEl.children.length > 5) msgEl.removeChild(msgEl.firstChild);
+            }
+
+            // Rolar dado
+            function rolarDado() {
+                if (estado !== "rolagem") return;
+
+                let jog = jogadores[vez];
+                let dado = Math.floor(Math.random() * 6) + 1;
+                dadoEl.textContent = ['⚀','⚁','⚂','⚃','⚄','⚅'][dado-1];
+                addMsg(`Jogador ${vez+1} rolou ${dado}`);
+
+                let nova = jog.pos + dado;
+                if (nova >= 20) {
+                    nova = 19;
+                    addMsg(`Chegou pertinho da Prefeitura!`);
+                }
+                jog.pos = nova;
+                casaAtual = casas[nova];
+                addMsg(`Foi para ${casaAtual.nome}`);
+
+                desenharTabuleiro();
+
+                // Vitória?
+                if (jog.pos === 19) {
+                    estado = "fim";
+                    addMsg(`🏆 JOGADOR ${vez+1} VENCEU! CHEGOU NA PREFEITURA! 🏆`);
+                    btnEnter.disabled = true;
+                    atualizarPainel();
+                    return;
+                }
+
+                // Mostrar pergunta (nova, sem repetir)
+                estado = "pergunta";
+                perguntaAtual = getPerguntaAleatoria();
+                mostrarModal();
+            }
+
+            function mostrarModal() {
+                modalPergunta.textContent = perguntaAtual.pergunta;
+                modalRespostas.innerHTML = '';
+                perguntaAtual.opcoes.forEach((op, idx) => {
+                    let btn = document.createElement('button');
+                    btn.className = 'modal-btn';
+                    btn.textContent = op;
+                    btn.onclick = () => responderPergunta(idx);
+                    modalRespostas.appendChild(btn);
+                });
+                modalFeedback.style.display = 'none';
+                modal.style.display = 'flex';
+            }
+
+            function responderPergunta(respIndex) {
+                let jog = jogadores[vez];
+                let acertou = (respIndex === perguntaAtual.correta);
+
+                // Feedback visual
+                modalFeedback.style.display = 'block';
+                if (acertou) {
+                    modalFeedback.className = 'modal-feedback feedback-acerto';
+                    modalFeedback.textContent = '✅ ACERTOU! ' + perguntaAtual.explicacao;
+                    jog.pts += 10;
+
+                    // Bônus por tipo de casa (mas sem ultrapassar casa 19)
+                    if (casaAtual.tipo === 'preservacao') {
+                        jog.pts += 5;
+                        addMsg('🌳 Bônus de preservação: +5 pontos!');
+                    } else if (casaAtual.tipo === 'regular') {
+                        if (jog.pos < 19) {
+                            jog.pos++;
+                            addMsg('📋 Avançou uma casa por estar em área regular!');
+                            desenharTabuleiro();
+                        } else {
+                            addMsg('📋 Já está na última casa!');
+                        }
+                    } else if (casaAtual.tipo === 'invasao') {
+                        jog.pts -= 5;
+                        addMsg('🚫 Penalidade por invasão: -5 pontos!');
+                    }
+                } else {
+                    modalFeedback.className = 'modal-feedback feedback-erro';
+                    modalFeedback.textContent = '❌ ERROU! Resposta certa: ' + perguntaAtual.opcoes[perguntaAtual.correta] + '. ' + perguntaAtual.explicacao;
+                    jog.pts -= 5;
+                    if (casaAtual.tipo === 'invasao') {
+                        jog.pts -= 5;
+                        addMsg('🚫 Ainda perdeu mais 5 por estar em invasão!');
+                    }
+                }
+
+                atualizarPainel();
+
+                // Fechar modal após 4 segundos (tempo para ler)
+                setTimeout(() => {
+                    modal.style.display = 'none';
+                    
+                    // Verifica vitória pós-bônus (se avançou para 19)
+                    if (jog.pos === 19) {
+                        estado = "fim";
+                        addMsg(`🏆 JOGADOR ${vez+1} VENCEU! CHEGOU NA PREFEITURA! 🏆`);
+                        btnEnter.disabled = true;
+                        atualizarPainel();
+                        return;
+                    }
+
+                    // Passa a vez
+                    vez = vez === 0 ? 1 : 0;
+                    estado = "rolagem";
+                    atualizarPainel();
+                    addMsg(`Vez do Jogador ${vez+1}. Aperte ENTER.`);
+                }, 4000);
+            }
+
+            // Evento Enter
+            btnEnter.addEventListener('click', () => {
+                if (estado === "rolagem") rolarDado();
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    btnEnter.click();
+                }
+            });
+
+            // Inicializar
+            desenharTabuleiro();
+            atualizarPainel();
+            addMsg('🌟 Aprenda sobre regularização urbana! Aperte ENTER.');
+        })();
+    </script>
+</body>
+</html>
+
